@@ -34,7 +34,7 @@ jobs:
                   mavenCentral()
               }
               dependencies {
-                  classpath 'com.android.tools.build:gradle:8.1.4'
+                  classpath 'com.android.tools.build:gradle:7.4.2'
               }
           }
           allprojects {
@@ -49,18 +49,17 @@ jobs:
           apply plugin: 'com.android.application'
           android {
               namespace 'com.eyvazov.putnikistiny'
-              compileSdk 34
+              compileSdk 33
               defaultConfig {
                   applicationId "com.eyvazov.putnikistiny"
                   minSdk 21
-                  targetSdk 34
+                  targetSdk 33
                   versionCode 1
                   versionName "1.0"
               }
-              buildTypes {
-                  debug {
-                      minifyEnabled false
-                  }
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
               }
           }
           EOF
@@ -113,8 +112,11 @@ jobs:
           }
           EOF
 
-      - name: Build APK with Gradle
-        run: gradle assembleDebug
+      - name: Generate Gradle Wrapper & Build APK
+        run: |
+          gradle wrapper --gradle-version 7.6.4
+          chmod +x gradlew
+          ./gradlew assembleDebug
 
       - uses: actions/upload-artifact@v4
         with:
