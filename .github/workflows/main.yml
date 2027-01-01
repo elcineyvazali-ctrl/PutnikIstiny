@@ -1,123 +1,28 @@
 name: Build Android APK
-
-on:
-  push:
-    branches: [ main, master ]
-  workflow_dispatch:
-
+on: [push, workflow_dispatch]
 jobs:
   build:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-java@v4
         with:
           java-version: '17'
           distribution: 'temurin'
-
-      - name: Create Native Android WebView Project
+      - name: Build APK
         run: |
-          mkdir -p app/src/main/java/com/eyvazov/putnikistiny
-          mkdir -p app/src/main/assets
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null 2>&1 || true
+          mkdir -p app/src/main/java/com/eyvazov/putnikistiny app/src/main/assets
           cp www/index.html app/src/main/assets/index.html
-
-          cat << 'EOF' > settings.gradle
-          rootProject.name = "PutnikIstiny"
-          include ':app'
-          EOF
-
-          cat << 'EOF' > build.gradle
-          buildscript {
-              repositories {
-                  google()
-                  mavenCentral()
-              }
-              dependencies {
-                  classpath 'com.android.tools.build:gradle:7.4.2'
-              }
-          }
-          allprojects {
-              repositories {
-                  google()
-                  mavenCentral()
-              }
-          }
-          EOF
-
-          cat << 'EOF' > app/build.gradle
-          apply plugin: 'com.android.application'
-          android {
-              namespace 'com.eyvazov.putnikistiny'
-              compileSdk 33
-              defaultConfig {
-                  applicationId "com.eyvazov.putnikistiny"
-                  minSdk 21
-                  targetSdk 33
-                  versionCode 1
-                  versionName "1.0"
-              }
-              compileOptions {
-                  sourceCompatibility JavaVersion.VERSION_17
-                  targetCompatibility JavaVersion.VERSION_17
-              }
-          }
-          EOF
-
-          cat << 'EOF' > app/src/main/AndroidManifest.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://android.com">
-              <application
-                  android:label="Записки путника истины"
-                  android:theme="@android:style/Theme.NoTitleBar">
-                  <activity
-                      android:name=".MainActivity"
-                      android:exported="true"
-                      android:configChanges="orientation|screenSize">
-                      <intent-filter>
-                          <action android:name="android.intent.action.MAIN" />
-                          <category android:name="android.intent.category.LAUNCHER" />
-                      </intent-filter>
-                  </activity>
-              </application>
-          </manifest>
-          EOF
-
-          cat << 'EOF' > app/src/main/java/com/eyvazov/putnikistiny/MainActivity.java
-          package com.eyvazov.putnikistiny;
-          import android.app.Activity;
-          import android.os.Bundle;
-          import android.webkit.WebSettings;
-          import android.webkit.WebView;
-          import android.webkit.WebViewClient;
-
-          public class MainActivity extends Activity {
-              private WebView webView;
-              @Override
-              protected void onCreate(Bundle savedInstanceState) {
-                  super.onCreate(savedInstanceState);
-                  webView = new WebView(this);
-                  WebSettings s = webView.getSettings();
-                  s.setJavaScriptEnabled(true);
-                  s.setDomStorageEnabled(true);
-                  webView.setWebViewClient(new WebViewClient());
-                  webView.loadUrl("file:///android_asset/index.html");
-                  setContentView(webView);
-              }
-              @Override
-              public void onBackPressed() {
-                  if (webView.canGoBack()) webView.goBack();
-                  else super.onBackPressed();
-              }
-          }
-          EOF
-
-      - name: Generate Gradle Wrapper & Build APK
-        run: |
+          printf 'rootProject.name = "PutnikIstiny"\ninclude ":app"\n' > settings.gradle
+          printf 'android.useAndroidX=true\norg.gradle.jvmargs=-Xmx2048m\n' > gradle.properties
+          printf 'buildscript { repositories { google(); mavenCentral() }; dependencies { classpath "com.android.tools.build:gradle:7.4.2" } }\nallprojects { repositories { google(); mavenCentral() } }\n' > build.gradle
+          printf 'apply plugin: "com.android.application"\nandroid { namespace "com.eyvazov.putnikistiny"; compileSdk 33; defaultConfig { applicationId "com.eyvazov.putnikistiny"; minSdk 21; targetSdk 33; versionCode 1; versionName "1.0" } }\n' > app/build.gradle
+          printf '<?xml version="1.0" encoding="utf-8"?>\n<manifest xmlns:android="http://android.com">\n<application android:label="Записки путника истины" android:theme="@android:style/Theme.NoTitleBar">\n<activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize">\n<intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>\n</activity>\n</application>\n</manifest>\n' > app/src/main/AndroidManifest.xml
+          printf 'package com.eyvazov.putnikistiny;\nimport android.app.Activity;\nimport android.os.Bundle;\nimport android.webkit.WebSettings;\nimport android.webkit.WebView;\nimport android.webkit.WebViewClient;\npublic class MainActivity extends Activity {\nprivate WebView w;\nprotected void onCreate(Bundle b) {\nsuper.onCreate(b);\nw = new WebView(this);\nWebSettings s = w.getSettings();\ns.setJavaScriptEnabled(true);\ns.setDomStorageEnabled(true);\nw.setWebViewClient(new WebViewClient());\nw.loadUrl("file:///android_asset/index.html");\nsetContentView(w);\n}\npublic void onBackPressed() { if (w.canGoBack()) w.goBack(); else super.onBackPressed(); }\n}\n' > app/src/main/java/com/eyvazov/putnikistiny/MainActivity.java
           gradle wrapper --gradle-version 7.6.4
           chmod +x gradlew
           ./gradlew assembleDebug
-
       - uses: actions/upload-artifact@v4
         with:
           name: PutnikIstiny-APK
