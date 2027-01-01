@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Записки путника истины</title>
+<style>
+  :root {
+    --bg-color: #ffffff;
+    --text-color: #111111;
+    --num-color: #c62828;
+    --bar-bg: linear-gradient(to bottom, #e0e0e0, #bdbdbd);
+    --btn-bg: linear-gradient(to bottom, #ffffff, #dcdcdc);
+    --btn-border: #888888;
+    --font-size: 20px;
+  }
+  body.dark {
+    --bg-color: #141414;
+    --text-color: #e6e6e6;
+    --num-color: #ef5350;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Georgia", "Times New Roman", serif;
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    padding-top: 52px;
+    transition: background 0.2s, color 0.2s;
+  }
+  /* Верхняя панель как на фото 1 */
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0; height: 48px;
+    background: var(--bar-bg);
+    border-bottom: 1px solid #777;
+    display: flex; align-items: center; padding: 4px; gap: 4px;
+    z-index: 100;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.25);
+  }
+  .btn {
+    height: 38px; border: 1px solid var(--btn-border); border-radius: 5px;
+    background: var(--btn-bg); color: #111; font-weight: bold;
+    font-size: 14px; padding: 0 8px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-family: sans-serif;
+  }
+  .btn:active { background: #bbb; }
+  .btn-brown {
+    background: linear-gradient(to bottom, #6d4c41, #3e2723);
+    color: #ffe082; border-color: #261612;
+  }
+  .btn-gray {
+    background: linear-gradient(to bottom, #9e9e9e, #757575);
+    color: #fff; flex: 1;
+  }
+  .nav-group { display: flex; flex: 1.4; }
+  .nav-group .btn { flex: 1; border-radius: 0; font-size: 18px; color: #1a237e; }
+  .nav-group .btn:first-child { border-radius: 5px 0 0 5px; border-right: none; }
+  .nav-group .btn:last-child { border-radius: 0 5px 5px 0; }
+  .btn-menu { width: 34px; font-size: 20px; color: #2e7d32; }
+
+  /* Всплывающее полупрозрачное оглавление как на фото 2 */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(15, 20, 35, 0.86);
+    z-index: 200; overflow-y: auto; padding: 14px;
+  }
+  .modal-overlay.open { display: block; }
+  .modal-header {
+    display: flex; justify-content: space-between; align-items: center;
+    color: #fff; border-bottom: 1px solid rgba(255,255,255,0.25);
+    padding-bottom: 8px; margin-bottom: 12px; font-family: sans-serif;
+  }
+  .modal-title { font-size: 22px; font-weight: bold; color: #fff; }
+  .close-btn {
+    background: rgba(255,255,255,0.2); border: 1px solid #fff;
+    color: #fff; padding: 4px 12px; border-radius: 5px; font-size: 16px;
+  }
+  .toc-item {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 10px 6px; border-bottom: 1px solid rgba(255,255,255,0.12);
+    color: #fff; font-size: 20px; font-family: sans-serif; cursor: pointer;
+  }
+  .toc-item:active { background: rgba(255,255,255,0.15); }
+  .toc-icon { font-size: 22px; flex-shrink: 0; }
+
+  /* Меню настроек (три точки) */
+  .settings-box {
+    display: none; position: fixed; top: 50px; right: 6px;
+    background: #222; color: #fff; border: 1px solid #555;
+    border-radius: 8px; padding: 12px; z-index: 150;
+    font-family: sans-serif; width: 220px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+  }
+  .settings-box.open { display: block; }
+  .settings-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .settings-row:last-child { margin-bottom: 0; }
+
+  /* Контент книги */
+  #content {
+    padding: 12px 14px 60px 14px;
+    font-size: var(--font-size);
+    line-height: 1.48;
+  }
+  .chapter-title {
+    font-size: 1.25em; font-weight: bold; color: var(--num-color);
+    margin-bottom: 14px; border-bottom: 1px solid #ccc; padding-bottom: 6px;
+  }
+  .sub-title {
+    font-size: 1.1em; font-weight: bold; color: var(--num-color);
+    margin: 18px 0 10px 0;
+  }
+  p { margin-bottom: 12px; text-align: left; }
+  .v-num { color: var(--num-color); font-weight: bold; margin-right: 4px; }
+  .cover-card {
+    text-align: center; padding: 24px 12px;
+    background: linear-gradient(180deg, #0d1b2a, #1b263b);
+    color: #e0c075; border-radius: 10px; border: 2px solid #c9a24b;
+  }
+  .cover-card h1 { font-size: 1.6em; margin: 16px 0; letter-spacing: 1px; }
+  .cover-card .sub { color: #e0e1dd; font-size: 0.9em; margin-bottom: 20px; }
+  .cover-card .author { font-size: 1.1em; color: #fff; margin-top: 24px; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <button class="btn btn-brown" onclick="showChapter(0)">Обл.</button>
+  <button class="btn btn-brown" onclick="toggleToc()">Огл.</button>
+  <button class="btn btn-gray" id="chapBtn" onclick="toggleToc()">Глава</button>
+  <div class="nav-group">
+    <button class="btn" onclick="prevChapter()">◄</button>
+    <button class="btn" onclick="nextChapter()">►</button>
+  </div>
+  <button class="btn btn-menu" onclick="toggleSettings()">⋮</button>
+</div>
+
+<div class="settings-box" id="settingsBox">
+  <div class="settings-row">
+    <span>Шрифт:</span>
+    <div>
+      <button class="btn" style="display:inline-block;height:30px" onclick="changeFont(-2)">A-</button>
+      <button class="btn" style="display:inline-block;height:30px" onclick="changeFont(2)">A+</button>
+    </div>
+  </div>
+  <div class="settings-row">
+    <span>Ночной режим:</span>
+    <button class="btn" style="height:30px" onclick="toggleDark()">Вкл/Выкл</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="tocModal">
+  <div class="modal-header">
+    <span class="modal-title">Содержание</span>
+    <button class="close-btn" onclick="toggleToc()">Закрыть</button>
+  </div>
+  <div id="tocList"></div>
+</div>
+
+<div id="content"></div>
+
+<script>
+const chapters = [
+  {
+    short: "Обложка",
+    title: "Обложка и Предисловие",
+    html: `
+      <div class="cover-card">
+        <div style="font-size:36px">☪ ✨</div>
+        <h1>ЗАПИСКИ ПУТНИКА ИСТИНЫ</h1>
+        <div class="sub">КАЖДЫЙ НАЙДЕННЫЙ ОТВЕТ — ЭТО НАЧАЛО НОВОГО И БОЛЕЕ ГЛУБОКОГО ВОПРОСА</div>
+        <div class="author">Эльчин Эйвазов</div>
+        <div style="font-size:12px;color:#aaa;margin-top:16px">ISBN 978-9952-8253-0-5<br>© «Наука и религия», © Эльчин Эйвазов, 2026</div>
+      </div>
+      <div class="sub-title">Предисловие от автора</div>
+      <p><span class="v-num">1</span>Эта книга — история путника, искателя истины, который прошел долгий путь в поисках ответов на главные вопросы бытия и обрел их в тихой беседе с мудрым старцем в горной обители. В форме притчи-диалога, опирающейся на многовековой опыт православного святоотеческого предания, перед читателем раскрывается карта невидимого духовного мира.</p>
+      <p><span class="v-num">2</span>Эти записки предназначены для тех, кто осмелился отправиться в путь. Каждая строка здесь написана не как наставление, а как спутник, отражающий ваши собственные размышления. Если вы тоже не хотите оставаться на поверхности событий и готовы погрузиться в их суть, значит, путешествие уже началось.</p>
+    `
+  },
+  {
+    short: "Глава 1",
+    title: "Глава I: Невидимый порядок",
+    html: `
+      <p><span class="v-num">1</span>Путник шел долго. За его спиной остались шумные города, пыльные дороги и десятки прочитанных свитков, в которых мудрецы разных времен пытались объяснить устройство мира. Он видел, как рушатся царства, как богатство превращается в прах, а случайные, на первый взгляд, события меняют судьбы людей. И чем дольше он шел, тем яснее понимал: за видимым хаосом земли скрывается строгий и неизменный порядок.</p>
+      <p><span class="v-num">2</span>В поисках ответа он пришел в древнюю обитель, затерянную среди суровых скал. Старец, проживший здесь полвека в тишине и молитве, встретил его у ворот без удивления, словно давно ждал.</p>
+      <p><span class="v-num">3</span>— Я ищу законы, по которым живет душа, — сказал путник, присаживаясь на теплый от солнца камень. — Люди знают законы камня и воды, знают, когда взойдет солнце и куда подует ветер. Но почему в душе одного человека царит свет, даже когда он в темнице, а другой задыхается от тоски в золотых чертогах?</p>
+      <p><span class="v-num">4</span>Старец улыбнулся, глядя на далекий горизонт. — Ты ищешь невидимый порядок, сын мой. Творец устроил мир так, что в нем нет ничего случайного. Как тело подчиняется физическим законам, так и душа живет по духовным законам. Они не написаны на скрижалях чернилами, но вложены в саму природу человека. Нарушая их, мы не гневим Бога, словно грозного судью — мы сами раним себя, как ранит себя тот, кто пытается шагнуть со скалы, забыв о тяжести собственного тела.</p>
+      <p><span class="v-num">5</span>— Каков же первый из этих законов? — спросил путник, доставая походную тетрадь.</p>
+      <p><span class="v-num">6</span>— Закон внимания и помысла, — ответил старец. — Все великое и все разрушительное начинается с малого. В твой ум, словно птицы в открытое окно, постоянно залетают мысли. Сама по себе мысль — еще не грех и не падение. Это лишь стук в дверь. Но если ты впустишь ее, начнешь беседовать с ней и соглашаться, она станет твоим господином. Куда направлено твое внимание, туда течет твоя жизнь. Для нас становится более действенным то, на чем мы заостряем наш мысленный взор.</p>
+      <p><span class="v-num">7</span>— А что происходит, когда человек судит других? — продолжил он. — Почему мир вокруг порой кажется таким несправедливым?</p>
+      <p><span class="v-num">8</span>— Здесь действует второй закон — закон зеркала и осуждения, — тихо произнес старец. — То, что ты с гордостью осуждаешь в ближнем, непременно постучится в твою собственную дверь. Не в наказание, а во врачевание. Пока человек смотрит на других свысока, его сердце слепо. Жизнь мягко или сурово поставит его в те же обстоятельства, чтобы он познал собственную немощь и научился состраданию вместо приговора.</p>
+      Отлично! Собираем через ваш репозиторий PutnikIstiny на GitHub.
+Чтобы у нас получился полноценный Android-проект на Cordova (он легче и быстрее всего собирается в GitHub Actions прямо с телефона, без тяжелого Android Studio), вам нужно добавить в репозиторий PutnikIstiny всего 3 файла. После этого GitHub сам скомпилирует и выдаст готовый файл app-debug.apk.
+Поскольку весь текст книги (около 20 глав) очень большой для одного сообщения, я сначала дам вам каркас проекта и первую часть файла www/index.html (с точным дизайном как на ваших фото: верхняя панель с кнопками, стрелки ◄ ►, меню ⋮ с размером шрифта и тёмной темой, полупрозрачное всплывающее окно оглавления с иконками книг и красными цифрами).
+
+Шаг 1. Создайте файл сборки .github/workflows/build.yml
+
+В репозитории PutnikIstiny нажмите Add file → Create new file.
+В поле имени файла впишите точно: .github/workflows/build.yml
+Вставьте этот код и нажмите Commit changes:
+yaml
+name: Build Android APK
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Cordova & Build APK
+        run: |
+          npm install -g cordova
+          cordova platform add android@12.0.1
+          cordova build android
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: PutnikIstiny-APK
+          path: platforms/android/app/build/outputs/apk/debug/app-debug.apk
+Kodu dikkatli kullanın.
+
+Шаг 2. Создайте файл настроек config.xml
+
+Снова нажмите Add file → Create new file, назовите файл config.xml и вставьте:
+xml
+<?xml version='1.0' encoding='utf-8'?>
+<widget id="com.eyvazov.putnikistiny" version="1.0.0" xmlns="http://w3.org">
+    <name>Записки путника истины</name>
+    <description>Эльчин Эйвазов — Записки путника истины</description>
+    <author>Эльчин Эйвазов</author>
+    <content src="index.html" />
+    <access origin="*" />
+    <preference name="Orientation" value="portrait" />
+    <preference name="BackgroundColor" value="0xffffffff" />
+</widget>
+Kodu dikkatli kullanın.
+
+Шаг 3. Создайте главный файл книги www/index.html (Часть 1: Интерфейс + Предисловие и Главы 1–5)
+
+Нажмите Add file → Create new file, впишите имя www/index.html.
+Вставьте этот код (пока не закрывайте вкладку или сохраните, а в следующем сообщении я дам вам оставшиеся главы 6–20 и Послесловие, чтобы доклеить их внутрь):
+html
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Записки путника истины</title>
+<style>
+  :root {
+    --bg-color: #ffffff;
+    --text-color: #111111;
+    --num-color: #c62828;
+    --bar-bg: linear-gradient(to bottom, #e0e0e0, #bdbdbd);
+    --btn-bg: linear-gradient(to bottom, #ffffff, #dcdcdc);
+    --btn-border: #888888;
+    --font-size: 20px;
+  }
+  body.dark {
+    --bg-color: #141414;
+    --text-color: #e6e6e6;
+    --num-color: #ef5350;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Georgia", "Times New Roman", serif;
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    padding-top: 52px;
+    transition: background 0.2s, color 0.2s;
+  }
+  /* Верхняя панель как на фото 1 */
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0; height: 48px;
+    background: var(--bar-bg);
+    border-bottom: 1px solid #777;
+    display: flex; align-items: center; padding: 4px; gap: 4px;
+    z-index: 100;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.25);
+  }
+  .btn {
+    height: 38px; border: 1px solid var(--btn-border); border-radius: 5px;
+    background: var(--btn-bg); color: #111; font-weight: bold;
+    font-size: 14px; padding: 0 8px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-family: sans-serif;
+  }
+  .btn:active { background: #bbb; }
+  .btn-brown {
+    background: linear-gradient(to bottom, #6d4c41, #3e2723);
+    color: #ffe082; border-color: #261612;
+  }
+  .btn-gray {
+    background: linear-gradient(to bottom, #9e9e9e, #757575);
+    color: #fff; flex: 1;
+  }
+  .nav-group { display: flex; flex: 1.4; }
+  .nav-group .btn { flex: 1; border-radius: 0; font-size: 18px; color: #1a237e; }
+  .nav-group .btn:first-child { border-radius: 5px 0 0 5px; border-right: none; }
+  .nav-group .btn:last-child { border-radius: 0 5px 5px 0; }
+  .btn-menu { width: 34px; font-size: 20px; color: #2e7d32; }
+
+  /* Всплывающее полупрозрачное оглавление как на фото 2 */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(15, 20, 35, 0.86);
+    z-index: 200; overflow-y: auto; padding: 14px;
+  }
+  .modal-overlay.open { display: block; }
+  .modal-header {
+    display: flex; justify-content: space-between; align-items: center;
+    color: #fff; border-bottom: 1px solid rgba(255,255,255,0.25);
+    padding-bottom: 8px; margin-bottom: 12px; font-family: sans-serif;
+  }
+  .modal-title { font-size: 22px; font-weight: bold; color: #fff; }
+  .close-btn {
+    background: rgba(255,255,255,0.2); border: 1px solid #fff;
+    color: #fff; padding: 4px 12px; border-radius: 5px; font-size: 16px;
+  }
+  .toc-item {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 10px 6px; border-bottom: 1px solid rgba(255,255,255,0.12);
+    color: #fff; font-size: 20px; font-family: sans-serif; cursor: pointer;
+  }
+  .toc-item:active { background: rgba(255,255,255,0.15); }
+  .toc-icon { font-size: 22px; flex-shrink: 0; }
+
+  /* Меню настроек (три точки) */
+  .settings-box {
+    display: none; position: fixed; top: 50px; right: 6px;
+    background: #222; color: #fff; border: 1px solid #555;
+    border-radius: 8px; padding: 12px; z-index: 150;
+    font-family: sans-serif; width: 220px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+  }
+  .settings-box.open { display: block; }
+  .settings-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .settings-row:last-child { margin-bottom: 0; }
+
+  /* Контент книги */
+  #content {
+    padding: 12px 14px 60px 14px;
+    font-size: var(--font-size);
+    line-height: 1.48;
+  }
+  .chapter-title {
+    font-size: 1.25em; font-weight: bold; color: var(--num-color);
+    margin-bottom: 14px; border-bottom: 1px solid #ccc; padding-bottom: 6px;
+  }
+  .sub-title {
+    font-size: 1.1em; font-weight: bold; color: var(--num-color);
+    margin: 18px 0 10px 0;
+  }
+  p { margin-bottom: 12px; text-align: left; }
+  .v-num { color: var(--num-color); font-weight: bold; margin-right: 4px; }
+  .cover-card {
+    text-align: center; padding: 24px 12px;
+    background: linear-gradient(180deg, #0d1b2a, #1b263b);
+    color: #e0c075; border-radius: 10px; border: 2px solid #c9a24b;
+  }
+  .cover-card h1 { font-size: 1.6em; margin: 16px 0; letter-spacing: 1px; }
+  .cover-card .sub { color: #e0e1dd; font-size: 0.9em; margin-bottom: 20px; }
+  .cover-card .author { font-size: 1.1em; color: #fff; margin-top: 24px; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <button class="btn btn-brown" onclick="showChapter(0)">Обл.</button>
+  <button class="btn btn-brown" onclick="toggleToc()">Огл.</button>
+  <button class="btn btn-gray" id="chapBtn" onclick="toggleToc()">Глава</button>
+  <div class="nav-group">
+    <button class="btn" onclick="prevChapter()">◄</button>
+    <button class="btn" onclick="nextChapter()">►</button>
+  </div>
+  <button class="btn btn-menu" onclick="toggleSettings()">⋮</button>
+</div>
+
+<div class="settings-box" id="settingsBox">
+  <div class="settings-row">
+    <span>Шрифт:</span>
+    <div>
+      <button class="btn" style="display:inline-block;height:30px" onclick="changeFont(-2)">A-</button>
+      <button class="btn" style="display:inline-block;height:30px" onclick="changeFont(2)">A+</button>
+    </div>
+  </div>
+  <div class="settings-row">
+    <span>Ночной режим:</span>
+    <button class="btn" style="height:30px" onclick="toggleDark()">Вкл/Выкл</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="tocModal">
+  <div class="modal-header">
+    <span class="modal-title">Содержание</span>
+    <button class="close-btn" onclick="toggleToc()">Закрыть</button>
+  </div>
+  <div id="tocList"></div>
+</div>
+
+<div id="content"></div>
+
+<script>
+const chapters = [
+  {
+    short: "Обложка",
+    title: "Обложка и Предисловие",
+    html: `
+      <div class="cover-card">
+        <div style="font-size:36px">☪ ✨</div>
+        <h1>ЗАПИСКИ ПУТНИКА ИСТИНЫ</h1>
+        <div class="sub">КАЖДЫЙ НАЙДЕННЫЙ ОТВЕТ — ЭТО НАЧАЛО НОВОГО И БОЛЕЕ ГЛУБОКОГО ВОПРОСА</div>
+        <div class="author">Эльчин Эйвазов</div>
+        <div style="font-size:12px;color:#aaa;margin-top:16px">ISBN 978-9952-8253-0-5<br>© «Наука и религия», © Эльчин Эйвазов, 2026</div>
+      </div>
+      <div class="sub-title">Предисловие от автора</div>
+      <p><span class="v-num">1</span>Эта книга — история путника, искателя истины, который прошел долгий путь в поисках ответов на главные вопросы бытия и обрел их в тихой беседе с мудрым старцем в горной обители. В форме притчи-диалога, опирающейся на многовековой опыт православного святоотеческого предания, перед читателем раскрывается карта невидимого духовного мира.</p>
+      <p><span class="v-num">2</span>Эти записки предназначены для тех, кто осмелился отправиться в путь. Каждая строка здесь написана не как наставление, а как спутник, отражающий ваши собственные размышления. Если вы тоже не хотите оставаться на поверхности событий и готовы погрузиться в их суть, значит, путешествие уже началось.</p>
+    `
+  },
+  {
+    short: "Глава 1",
+    title: "Глава I: Невидимый порядок",
+    html: `
+      <p><span class="v-num">1</span>Путник шел долго. За его спиной остались шумные города, пыльные дороги и десятки прочитанных свитков, в которых мудрецы разных времен пытались объяснить устройство мира. Он видел, как рушатся царства, как богатство превращается в прах, а случайные, на первый взгляд, события меняют судьбы людей. И чем дольше он шел, тем яснее понимал: за видимым хаосом земли скрывается строгий и неизменный порядок.</p>
+      <p><span class="v-num">2</span>В поисках ответа он пришел в древнюю обитель, затерянную среди суровых скал. Старец, проживший здесь полвека в тишине и молитве, встретил его у ворот без удивления, словно давно ждал.</p>
+      <p><span class="v-num">3</span>— Я ищу законы, по которым живет душа, — сказал путник, присаживаясь на теплый от солнца камень. — Люди знают законы камня и воды, знают, когда взойдет солнце и куда подует ветер. Но почему в душе одного человека царит свет, даже когда он в темнице, а другой задыхается от тоски в золотых чертогах?</p>
+      <p><span class="v-num">4</span>Старец улыбнулся, глядя на далекий горизонт. — Ты ищешь невидимый порядок, сын мой. Творец устроил мир так, что в нем нет ничего случайного. Как тело подчиняется физическим законам, так и душа живет по духовным законам. Они не написаны на скрижалях чернилами, но вложены в саму природу человека. Нарушая их, мы не гневим Бога, словно грозного судью — мы сами раним себя, как ранит себя тот, кто пытается шагнуть со скалы, забыв о тяжести собственного тела.</p>
+      <p><span class="v-num">5</span>— Каков же первый из этих законов? — спросил путник, доставая походную тетрадь.</p>
+      <p><span class="v-num">6</span>— Закон внимания и помысла, — ответил старец. — Все великое и все разрушительное начинается с малого. В твой ум, словно птицы в открытое окно, постоянно залетают мысли. Сама по себе мысль — еще не грех и не падение. Это лишь стук в дверь. Но если ты впустишь ее, начнешь беседовать с ней и соглашаться, она станет твоим господином. Куда направлено твое внимание, туда течет твоя жизнь. Для нас становится более действенным то, на чем мы заостряем наш мысленный взор.</p>
+      <p><span class="v-num">7</span>— А что происходит, когда человек судит других? — продолжил он. — Почему мир вокруг порой кажется таким несправедливым?</p>
+      <p><span class="v-num">8</span>— Здесь действует второй закон — закон зеркала и осуждения, — тихо произнес старец. — То, что ты с гордостью осуждаешь в ближнем, непременно постучится в твою собственную дверь. Не в наказание, а во врачевание. Пока человек смотрит на других свысока, его сердце слепо. Жизнь мягко или сурово поставит его в те же обстоятельства, чтобы он познал собственную немощь и научился состраданию вместо приговора.</p>
+Kodu dikkatli kullanın.
+9— Есть и третий закон, — добавил старец, глядя прямо в глаза путнику. — Закон отдавания. В мире видимом, если ты отдал монету, у тебя стало меньше. В мире духовном все наоборот: ты сохраняешь только то, что отдал. Любовь, прощение, милость, тихое доброе слово — все это умножается в сердце того, кто делится, и иссякает у того, кто пытается удержать это только для себя.
+10— Но как же исполнить все это, если силы человеческие так малы? — воскликнул путник.
+11— Через смирение, — ответил старец. — Гордость — это стена, которая закрывает душу от Неба. Смирение же — это открытая дверь. Когда человек перестает надеяться только на свою силу и признает, что нуждается в помощи Творца, в его жизнь входит благодать. Она не отменяет законов, но дает крылья, чтобы подняться над собственной слабостью.
+12Путник закрыл тетрадь. Он понял, что его долгий путь только начинается, но теперь у него в руках был компас, который не сбивается ни в бурю, ни в темноте. Невидимый порядок мира перестал пугать его — он оказался законом Любви, возвращающим заблудшего странника домой.
+}, { short: "Глава 2", title: "Глава II: Мера пути и закон обновления", html:
+1Утро в горной обители выдалось прохладным и прозрачным. Путник вышел на каменную террасу с первыми лучами солнца, держа в руках исписанную вчера тетрадь. Мысли о невидимом порядке не отпускали его всю ночь, но чем глубже он вглядывался в себя, тем сильнее ощущал тяжесть прошлых ошибок.
+2— Отче, — начал путник, — вчера ты открыл мне законы, по которым живет душа. Но что делать тому, кто уже многое разрушил? Если каждый поступок и помысел оставляют неизгладимый след, не становится ли прошлое темницей, из которой нет выхода?
+3— Если бы в духовном мире не было закона обновления, ни один человек не смог бы дойти до конца пути, — ответил старец. — Но Творец вложил в душу удивительную способность — закон покаяния. Уныние — это взгляд в темноту своих падений без надежды. Истинное же покаяние — это перемена ума, поворот от тьмы к свету.
+4— Прошлое нельзя переписать в памяти, но можно лишить его власти над настоящим. Когда человек искренне, без оправданий признает свою неправду перед Богом и решается идти иначе, происходит чудо врачевания. Грех, оплаканный и оставленный, перестает быть приговором.
+5— Тогда я должен прямо сейчас взять на себя самый строгий подвиг, — с жаром произнес путник, — чтобы быстрее очистить сердце!
+6— А вот здесь, сын мой, легко споткнуться о другой закон — закон духовной меры и постепенности. Посмотри на это оливковое дерево. Оно растет медленно, год за годом пуская корни в камень. Если попытаться вытянуть его за ветви вверх, оно погибнет. Так и душа не терпит самоуверенного рвения не по силам.
+7— Духовный закон требует трезвости: лучше малый, но постоянный шаг каждый день, чем один огромный прыжок, после которого ты не сможешь встать. Умеренность — это Мера во всем, избегание крайностей, владение собой физически, умственно и духовно.
+8— Запомни эти два закона: закон покаяния говорит тебе: «Никогда не поздно встать и начать заново». А закон меры напоминает: «Иди соразмерно своим силам, доверяя не своей прыти, а Тому, Кто ведет тебя за руку».
+}, { short: "Глава 3", title: "Глава III: Закон самопознания и знания своих пределов", html:
+1Вечером путник сидел на каменной террасе обители, перебирая стопку древних пергаментов. Старец подошел, тихо опустился на скамью рядом и спросил: — Скажи мне: что, по-твоему, знаю я, проживший здесь полвека в чтении, молитве и писании?
+2— Наверное, отче, ты постиг тайны Писания, законы Неба и земли и глубины человеческой истории.
+3Старец тихо покачал головой и ответил: — Я знаю свои пределы. Не нужно знать все, странник — достаточно знать свои пределы и свое место перед Богом.
+4— Все думают об изменении человечества, но почти никто не думает о том, чтобы сначала изменить себя. В невидимом порядке действует закон самопознания и трезвой меры. Святые отцы учили: «Кто познал свою немощь, тот выше того, кто сподобился видеть ангелов».
+5— Подлинное самопознание освобождает душу от того, что о тебе думают люди. Как говорил преподобный Серафим Саровский: «Стяжи дух мирен, и вокруг тебя спасутся тысячи».
+6— Познать самого себя — это прежде всего узнать свое подлинное душевное устроение в действии с другими людьми. В уединении человек подобен сосуду с мутной водой, который долго стоит неподвижно: вся грязь оседает на дно, и вода сверху кажется кристально чистой. Но стоит другому человеку лишь слегка толкнуть этот сосуд — сказать резкое слово, поступить несправедливо или задеть нашу гордость — как со дна мгновенно поднимается вся скрытая муть: гнев, обида, зависть или раздражение.
+7— Преподобный авва Дорофей говорил, что ближний для нас — как искусный врач: его резкое слово или грубый поступок не вкладывают в нас зло, а лишь вскрывают тот тайный гнойник, который уже давно сидел внутри нашей души. Взаимодействие с людьми — это самая честная проверка нашей духовной зрелости.
+}, { short: "Глава 4", title: "Глава IV: Узда для души и закалка воли", html:
+1В полдень путник и старец шли по узкой горной тропе, вдоль которой пастух гнал небольшое стадо. — Почему отсутствие границ не делает человека свободным? — спросил путник.
+2— Потому что человек без узды самообладания подобен всаднику на необъезженном коне, несущемся к пропасти. В невидимом порядке действует закон воздержания — умения отказываться от своего «хочу» в пользу того, что «надо».
+3— Истинное воздержание охватывает всего человека: воздержание языка, глаз, слуха, воздержание в гневе, в мыслях и воздержание от славы. Цель телесного поста состоит не в том, чтобы измучить тело, а в том, чтобы сделать его послушным помощником души.
+4— Ограничивая себя в сиюминутных прихотях, ты обретаешь власть над собственной душой. Только тот, кто научился говорить «нет» своим страстям, способен по-настоящему сказать «да» Богу и ближнему.
+4.1. Ложная смелость и огонь в крови
+5— Запомни закон невидимого порядка, сын мой: само по себе вино — не грех, но оно открывает дверь души для греха. Оно расслабляет волю, притупляет внимание и затуманивает разум.
+6— Есть два вида опьянения: одно — от вина, а другое — от безумных страстей. Человек может не выпить ни капли вина, но при этом быть совершенно пьяным от гнева, обид, гордости, жадности, житейской суеты и непрерывного шума чужих новостей и пустых разговоров. Хранить трезвение — значит беречь ясность своего ума от любого дурмана.
+}, { short: "Глава 5", title: "Глава V: Расслабление души. Закон трезвенного внимания", html:
+1— Берегись этого состояния, сын мой. В невидимом порядке есть два главных стража всех прочих добродетелей — внимание и трезвение. А их главный враг — расслабление души.
+2— Расслабление — это состояние, когда воля человека слабеет, он не может терпеть, не готов смиряться и безвольно следует за страстями. Святые отцы предупреждали: «Бегайте сытости — ее следствие богозабвение».
+3— В духовной жизни великую силу получает то, на чем мы заостряем свой мысленный взор. Черные силы тьмы бессильны. Сами люди, удаляясь от Бога, делают их сильными. Сосредоточивая внимание на чужой злобе, порче, сглазе и темных наваждениях, человек сам становится дальше от добра и беззащитным.
+4— Бог всеял в человека Божественный свет — совесть. Она дана нам затем, чтобы судить самих себя; если же она нач
