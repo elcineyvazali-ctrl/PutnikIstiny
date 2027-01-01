@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<widget id="com.eyvazov.putnikistiny" version="1.0.0" xmlns="http://w3.org">
+    <name>Записки путника истины</name>
+    <description>Эльчин Эйвазов — Записки путника истины</description>
+    <author>Эльчин Эйвазов</author>
+    <content src="index.html" />
+    <access origin="*" />
+    <preference name="Orientation" value="portrait" />
+    <preference name="BackgroundColor" value="0xffffffff" />
+</widget>
